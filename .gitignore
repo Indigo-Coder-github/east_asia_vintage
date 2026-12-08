@@ -4,6 +4,7 @@ data/parsed/
 data/processed/
 data/splits/
 data/eval/
+data/vintage/
 !data/samples/
 !data/README.md
 
