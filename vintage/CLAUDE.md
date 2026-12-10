@@ -1,0 +1,79 @@
+# vintage/ — 동아시아 시간 잠금(time-locked) 漢文 언어모델
+
+`vintage/` 안의 파일을 다룰 때 적용되는 지침이다. 레포 루트 `CLAUDE.md`(한문 번역기)와 함께 읽힌다.
+
+## 먼저 읽을 것
+
+- `vintage/DESIGN.md`가 설계의 단일 출처다. 작업 전에 관련 절을 읽는다.
+  - 결정 사항 §8 · 학습 툴링 §5.7 · 누출 스크럽 §5.5 · v0 검증 §6.6 · 로드맵 §10
+- 설계 결정을 바꿀 때는 DESIGN.md §8을 먼저 고치고 그다음 코드를 바꾼다.
+
+## 무엇을 만드는가
+
+서양 접촉 이전 한자문화권 텍스트만으로 소형(~100–350M) 모델을 from-scratch로 학습해, 지식 컷오프가 17–18세기(후보 ~1650–1720)에 묶인 모델을 만든다. 공유 漢文 베이스 1개 + 국가별(조선·청·에도) LoRA. 파이프라인은 PT → CPT-LoRA → SFT이고 역관 계층은 v2다. 비출판 개인 프로젝트다.
+
+## 불변 규칙 — 어기면 프로젝트의 의미가 사라진다
+
+1. **현대 가중치·현대 토크나이저 금지.** 베이스는 `AutoModelForCausalLM.from_config()` random init. 기존 고전 LM(Xunzi, SikuGPT 등)은 외부 유창성 심판으로만 쓴다.
+2. **모든 학습 데이터(PT·CPT·SFT)는 컷오프 상한과 西學/蘭学 기술 숙달 텍스트 제거를 통과한다.** C4(변혁을 모름)는 학습 신호가 아니라 데이터 컷이다.
+3. **SFT 데이터도 period-locked.** 語錄·問答·筆談을 chat template로 재구성한다. Alpaca류 현대 instruction 데이터는 쓰지 않는다.
+4. **토크나이저는 모델과 같은, 스크럽이 끝난 코퍼스로 학습한다.** 실험은 임시 코퍼스로 해도 되지만 최종본은 스크럽 완료 코퍼스로 다시 학습한다.
+5. **번역기와 독립.** vintage는 번역기 코드(`scripts/`, `training/`, `inference/`)와 번역 모델을 import하거나 호출하지 않는다. 공유하는 것은 실록 원문 데이터(`data/parsed/sillok/articles.jsonl`)뿐이고 읽기만 한다. 번역기 쪽 파일 수정이 필요해 보이면 먼저 사용자에게 묻는다.
+6. **누출 검사를 코드로 둔다.** 코퍼스 빌드 결과에 컷오프 이후 표기(예: 避諱 胤→允, 時憲曆→時憲書)와 西學 기술 용어가 남았는지 검사하는 단계를 파이프라인에 포함한다.
+
+## 데이터
+
+- vintage 데이터는 `data/vintage/` 아래에 둔다(git 미추적). 예: `raw/`(Kanripo clone 등), `interim/`, `corpus/`(스크럽 완료), `tokenizer/`.
+- 모든 코퍼스 레코드에 provenance 필드를 둔다: `source`, `country`(joseon/qing/edo/shared), 연대 정보, 원 ID. LoRA 데이터 분리와 컷오프 검사에 필요하다.
+- **실록 재활용:** `data/parsed/sillok/articles.jsonl` (번역기 파이프라인 Stage 0 산출물, 414,024건). 쓸 필드는 `original`, `king_code`, `date_western`, `article_id`.
+  - `date_western`은 `1392-07-17L0`처럼 접미사가 붙는다. 파싱할 때 처리한다.
+  - `original` 앞에 `○丙申/十七日丙申,` 같은 머리표가 있다.
+  - 실록은 사후 편찬이고 史臣曰 논평에 사후 판단이 들어 있다(DESIGN §5.5). 처리 방침은 미확정이므로 제거 여부를 옵션으로 둔다.
+  - 스키마 상세는 `data/README.md`.
+- **v0 최소 셋:** Kanripo 정전 + 실록 컷오프 이전분.
+- **라이선스:** Kanripo·ect-krp는 CC-BY-SA 4.0. ITKC(한국고전종합DB)는 크롤링 금지 — data.go.kr 공개분만 쓴다. 산출물 공개는 라이선스 재검토 후에만.
+
+## 현재 단계 (v0-a)
+
+1. **v0 최소 코퍼스 + 토크나이저** ← 지금 여기
+   - char-level과 가벼운 BPE를 둘 다 학습해 토큰/글자 비율, vocab 크기, 희귀자 커버리지를 표로 비교한다. 결정은 사용자가 한다.
+   - compact vocab + 임베딩 tying을 전제로 한다.
+2. **PT 골격:** `from_config` + HF Trainer, causal LM collator(`mlm=False`), 고정 길이 packing. RTX 3060 Ti에서 아주 작은 config로 smoke test.
+3. **L40S PT:** DDP, flash-attention-2, bf16. `torch.compile`은 켬/끔을 실측 비교한다.
+4. **v0-a 검증 (DESIGN §6.6):** val PPL, n-gram 실재율, 외부 심판, 라운드트립(선택, 범용 LLM), 스팟체크.
+5. **조선 CPT-LoRA (Unsloth)** → v0-b 순진성 확인.
+
+## 실측·재확인 대기 — 단정하지 말 것
+
+- `torch.compile` 이득 (throughput, 재컴파일, 그래프 브레이크)
+- Unsloth from-scratch PR #1346 상태 — 머지됐으면 툴 분업(DESIGN §5.7) 재검토를 제안
+- char vs BPE, 임베딩 tying 효과
+- 토큰 예산 → 모델 크기(100–350M 중)
+
+## 환경
+
+- 개발: RTX 3060 Ti 8GB (Windows 로컬) — smoke test와 소형 config만
+- 학습: 연구용 서버 L40S × 2 (DDP)
+- 주요 라이브러리: transformers, datasets, tokenizers, accelerate, flash-attn, unsloth(CPT·SFT 단계)
+
+## 제안 디렉토리 구조 (필요해질 때 만든다)
+
+```
+vintage/
+├── CLAUDE.md
+├── DESIGN.md
+├── corpus/      # 수집·dedup·西學 스크럽·컷오프 트림·누출 검사
+├── tokenizer/   # 토크나이저 학습·비교
+├── pretrain/    # from_config PT (HF Trainer)
+├── adapt/       # CPT·SFT LoRA (Unsloth)
+├── eval/        # §6.6 v0 검증, §6.3 gap/leak, §6.7 창발성
+└── configs/
+```
+
+## 작업 방식
+
+- 한 번에 한 컴포넌트. 파이프라인 전체를 한 번에 생성하지 않는다.
+- 각 단계는 실제 데이터로 돌려 보고 수치를 남긴 뒤 다음으로 넘어간다.
+- 성능·동작 주장은 실측으로 확인하고, 확인하지 않은 것은 "미확인"이라고 적는다.
+- 중간 산출물은 jsonl처럼 사람이 열어볼 수 있는 형식으로 남긴다.
+- 코드 스타일은 루트 CLAUDE.md와 같다 (Python 3.10+, 타입 힌트, docstring, pathlib, argparse 또는 yaml).

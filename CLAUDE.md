@@ -5,6 +5,19 @@ TranslateGemma를 base로 한문-한국어 병렬 코퍼스에 파인튜닝한�
 
 실록에서 시작하되, 향후 문집·상소문·일기 등 다양한 조선시대 한문 장르로 확장 가능한 구조를 갖춘다.
 
+## 모노레포 구성
+
+이 레포에는 두 프로젝트가 있다.
+
+| 경로 | 프로젝트 | 상태 |
+|---|---|---|
+| 루트 (`scripts/`, `training/`, `inference/`) | 한문 번역기 (이 문서) | 데이터 파이프라인 완료, 파인튜닝 대기 |
+| `vintage/` | 동아시아 시간 잠금 漢文 LM (비출판 toy) | 설계 확정, 구현 착수 전 |
+
+- vintage 작업 전에는 `vintage/CLAUDE.md`(작업 규칙)와 `vintage/DESIGN.md`(설계)를 읽는다.
+- vintage는 번역기 코드·모델에 의존하지 않는다. 공유하는 것은 실록 원문 데이터(`data/parsed/sillok/articles.jsonl`)뿐이고 vintage는 이를 읽기만 한다.
+- vintage 데이터는 `data/vintage/`에 둔다(git 미추적).
+
 ## 프로젝트 구조
 
 ```
@@ -33,6 +46,9 @@ hanja-translator/
 │   └── translate.py            # 추론 (HF / vLLM)
 ├── demo/
 │   └── app.py                  # Gradio 데모 UI (미구현)
+├── vintage/                    # 시간 잠금 漢文 LM (vintage/CLAUDE.md 참조)
+│   ├── CLAUDE.md
+│   └── DESIGN.md
 └── requirements.txt
 ```
 
