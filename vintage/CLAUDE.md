@@ -23,23 +23,30 @@
 
 ## 데이터
 
-- vintage 데이터는 `data/vintage/` 아래에 둔다(git 미추적). 예: `raw/`(Kanripo clone 등), `interim/`, `corpus/`(스크럽 완료), `tokenizer/`.
+- vintage 데이터는 `data/vintage/` 아래에 둔다(git 미추적). `raw/`(받은 원문), `interim/`(한자 추출본), `corpus/`(스크럽 완료), `tokenizer/`.
+  - 지금 있는 것 (모두 만든 코드는 `vintage/corpus/`)
+    - `raw/kanripo/`: 책마다 bare git 저장소 `<번호>.git`. 본문은 `master` 브랜치, 책별 정보는 `manifest.jsonl` (`download_kanripo.py`)
+    - `raw/joseon/`: 삼국사기 등 조선 사료 5종의 zip과 출처 `source.json` (`download_joseon.py`)
+    - `interim/sillok_hanja.jsonl`: 실록에서 한자만 뽑은 것 (`extract_sillok.py`)
+    - `kanripo_books.csv`: Kanripo 책 목록 (시대 · 저자 · 주의 표시)
 - 모든 코퍼스 레코드에 provenance 필드를 둔다: `source`, `country`(joseon/qing/edo/shared), 연대 정보, 원 ID. LoRA 데이터 분리와 컷오프 검사에 필요하다.
 - **실록 재활용:** `data/parsed/sillok/articles.jsonl` (번역기 파이프라인 Stage 0 산출물, 414,024건). 쓸 필드는 `original`, `king_code`, `date_western`, `article_id`.
   - `date_western`은 `1392-07-17L0`처럼 접미사가 붙는다. 파싱할 때 처리한다.
   - `original` 앞에 `○丙申/十七日丙申,` 같은 머리표가 있다.
-  - 실록은 사후 편찬이고 史臣曰 논평에 사후 판단이 들어 있다(DESIGN §5.5). 처리 방침은 미확정이므로 제거 여부를 옵션으로 둔다.
+  - 실록은 사후 편찬이라 편찬자가 아는 뒷일이 기사에 섞인다(DESIGN §5.5). 史臣曰 논평은 빼지 않고 학습에 넣는다(2026-12-10 사용자).
   - 스키마 상세는 `data/README.md`.
-- **v0 최소 셋:** Kanripo 정전 + 실록 컷오프 이전분.
+- **v0 최소 셋:** Kanripo KR1–KR5(불교 KR6 제외) + 실록, 둘 다 컷오프 이전분.
 - **라이선스:** Kanripo·ect-krp는 CC-BY-SA 4.0. ITKC(한국고전종합DB)는 크롤링 금지 — data.go.kr 공개분만 쓴다. 산출물 공개는 라이선스 재검토 후에만.
 
-## 현재 단계 (v0-a)
+## 작업 순서 (v0-a)
 
-1. **v0 최소 코퍼스 + 토크나이저** ← 지금 여기
-   - char-level과 가벼운 BPE를 둘 다 학습해 토큰/글자 비율, vocab 크기, 희귀자 커버리지를 표로 비교한다. 결정은 사용자가 한다.
+진행 상황과 세부 할 일은 루트 `PLAN.md`에 있다.
+
+1. **v0 최소 코퍼스 + 토크나이저**
+   - 실록과 Kanripo를 합친 코퍼스로 char-level과 가벼운 BPE를 둘 다 만들어 토큰/글자 비율, vocab 크기, 희귀자 커버리지를 표로 비교한다. 결정은 사용자가 한다.
    - compact vocab + 임베딩 tying을 전제로 한다.
-2. **PT 골격:** `from_config` + HF Trainer, causal LM collator(`mlm=False`), 고정 길이 packing. RTX 3060 Ti에서 아주 작은 config로 smoke test.
-3. **L40S PT:** DDP, flash-attention-2, bf16. `torch.compile`은 켬/끔을 실측 비교한다.
+2. **PT 골격:** Qwen3 구조(`Qwen3Config`)를 `from_config`로 초기화 + HF Trainer, causal LM collator(`mlm=False`), 고정 길이 packing. RTX 3060 12GB PC에서 아주 작은 config로 smoke test.
+3. **PT 본학습 (L40S 또는 B200):** DDP, flash-attention-2, bf16. 서버 겸용 조건은 DESIGN §5.7. `torch.compile`은 켬/끔을 실측 비교한다.
 4. **v0-a 검증 (DESIGN §6.6):** val PPL, n-gram 실재율, 외부 심판, 라운드트립(선택, 범용 LLM), 스팟체크.
 5. **조선 CPT-LoRA (Unsloth)** → v0-b 순진성 확인.
 
@@ -52,8 +59,10 @@
 
 ## 환경
 
-- 개발: RTX 3060 Ti 8GB (Windows 로컬) — smoke test와 소형 config만
-- 학습: 연구용 서버 L40S × 2 (DDP)
+- 개발 (노트북): GPU 없음, Windows — 코드 작성, 데이터 처리, 토크나이저 학습
+- 개발 (GPU PC): RTX 3060 12GB, Windows — smoke test와 소형 config만
+- 학습(기본): 연구용 서버 L40S × 2 (DDP). 모든 학습은 여기서만으로도 돌아가야 한다
+- 학습(가속, 선택): B200 Slurm 클러스터. 클러스터 이용 규칙을 지키면 Claude가 알아서 작업을 제출해도 된다(2026-12-10 사용자)
 - 주요 라이브러리: transformers, datasets, tokenizers, accelerate, flash-attn, unsloth(CPT·SFT 단계)
 
 ## 제안 디렉토리 구조 (필요해질 때 만든다)
