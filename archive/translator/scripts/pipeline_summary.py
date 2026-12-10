@@ -4,8 +4,8 @@
 통계 블록(마크다운)을 생성한다.
 
 Usage:
-    python scripts/pipeline_summary.py
-    python scripts/pipeline_summary.py --update-claude  # CLAUDE.md 자동 갱신
+    python archive/translator/scripts/pipeline_summary.py
+    python archive/translator/scripts/pipeline_summary.py --update-claude  # CLAUDE.md 자동 갱신
 """
 
 from __future__ import annotations
@@ -338,7 +338,7 @@ def main() -> None:
     print("=" * 60)
 
     if args.update_claude:
-        claude_path = Path("CLAUDE.md")
+        claude_path = Path("archive/translator/CLAUDE.md")
         if not claude_path.exists():
             print(f"[ERROR] {claude_path} 를 찾을 수 없습니다.")
             return

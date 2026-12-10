@@ -5,18 +5,18 @@ HuggingFace transformers와 vLLM 두 가지 엔진을 지원한다.
 
 Usage:
     # HF 엔진 (기본, 로컬 테스트용)
-    python inference/translate.py --engine hf --model google/translategemma-4b-it \
+    python archive/translator/inference/translate.py --engine hf --model google/translategemma-4b-it \
         --text "雨。 前此久旱, 及上卽位, 霈然下雨, 人心大悅。"
 
     # vLLM 엔진 (현재 미지원 — vLLM PR #32819 머지 대기중)
-    # python inference/translate.py --engine vllm --model google/translategemma-12b-it \
+    # python archive/translator/inference/translate.py --engine vllm --model google/translategemma-12b-it \
     #     --tensor-parallel 2 --input data/test_input.jsonl --output data/test_output.jsonl
 
     # 파일 입력 (한 줄에 한문 한 건, 또는 JSONL의 "original" 필드)
-    python inference/translate.py --engine hf --input input.txt --output output.jsonl
+    python archive/translator/inference/translate.py --engine hf --input input.txt --output output.jsonl
 
     # stdin 대화형
-    echo "太祖卽位于壽昌宮。" | python inference/translate.py --engine hf
+    echo "太祖卽位于壽昌宮。" | python archive/translator/inference/translate.py --engine hf
 """
 
 from __future__ import annotations

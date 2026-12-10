@@ -4,8 +4,8 @@
 기사(article) 단위로 JSONL 파일에 저장한다.
 
 Usage:
-    python scripts/parsers/parse_sillok.py
-    python scripts/parsers/parse_sillok.py --input data/raw/sillok --output data/parsed/sillok/articles.jsonl
+    python archive/translator/scripts/parsers/parse_sillok.py
+    python archive/translator/scripts/parsers/parse_sillok.py --input data/raw/sillok --output data/parsed/sillok/articles.jsonl
 """
 
 from __future__ import annotations

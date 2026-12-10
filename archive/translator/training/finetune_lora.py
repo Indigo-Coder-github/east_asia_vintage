@@ -5,16 +5,16 @@ HuggingFace Transformers + PEFT를 사용하여 TranslateGemma 모델에
 
 Usage:
     # 단일 GPU (L40s 1장, 12B)
-    python training/finetune_lora.py --config training/configs/default.yaml
+    python archive/translator/training/finetune_lora.py --config archive/translator/training/configs/default.yaml
 
     # Multi-GPU (L40s 2장) — FSDP2
-    accelerate launch training/finetune_lora.py --config training/configs/default.yaml
+    accelerate launch archive/translator/training/finetune_lora.py --config archive/translator/training/configs/default.yaml
 
     # Resume
-    python training/finetune_lora.py --config training/configs/default.yaml --resume
+    python archive/translator/training/finetune_lora.py --config archive/translator/training/configs/default.yaml --resume
 
     # 로컬 테스트 (4B, 100건)
-    python training/finetune_lora.py --config training/configs/default.yaml \
+    python archive/translator/training/finetune_lora.py --config archive/translator/training/configs/default.yaml \
         --model google/translategemma-4b-it --limit 100
 """
 
@@ -165,8 +165,8 @@ def main() -> None:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("training/configs/default.yaml"),
-        help="설정 파일 경로 (default: training/configs/default.yaml)",
+        default=Path("archive/translator/training/configs/default.yaml"),
+        help="설정 파일 경로 (default: archive/translator/training/configs/default.yaml)",
     )
     parser.add_argument(
         "--model",

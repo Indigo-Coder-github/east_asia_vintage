@@ -4,24 +4,24 @@
 
 Usage:
     # LoRA 모델 평가 — HF 엔진 (기본)
-    python scripts/evaluate.py \
+    python archive/translator/scripts/evaluate.py \
         --model google/translategemma-12b-it \
         --adapter output/translategemma-12b-it-lora/final \
         --input data/splits/test.jsonl --limit 50
 
     # base 모델 instruction 포맷 평가 (adapter 없이)
-    python scripts/evaluate.py \
+    python archive/translator/scripts/evaluate.py \
         --model google/translategemma-4b-it \
         --input data/splits/test.jsonl --limit 10
 
     # baseline 모드 (기존 chat template zero-shot)
-    python scripts/evaluate.py --baseline \
+    python archive/translator/scripts/evaluate.py --baseline \
         --model google/translategemma-4b-it \
         --input data/parsed/sillok/articles_with_korean.jsonl \
         --source-lang zh --limit 5
 
     # vLLM 엔진 (미래)
-    python scripts/evaluate.py --engine vllm \
+    python archive/translator/scripts/evaluate.py --engine vllm \
         --model google/translategemma-12b-it \
         --adapter output/translategemma-12b-it-lora/final \
         --tensor-parallel 2 --input data/splits/test.jsonl

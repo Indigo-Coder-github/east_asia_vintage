@@ -13,10 +13,10 @@ JSON API endpoint:
     응답의 sillokResult[]에 국역(k 접두사)과 원문(w 접두사)이 함께 포함.
 
 Usage:
-    python scripts/scrape_sillok_korean.py
-    python scripts/scrape_sillok_korean.py --delay-min 1 --delay-max 5
-    python scripts/scrape_sillok_korean.py --king 태조
-    python scripts/scrape_sillok_korean.py --resume
+    python archive/translator/scripts/scrape_sillok_korean.py
+    python archive/translator/scripts/scrape_sillok_korean.py --delay-min 1 --delay-max 5
+    python archive/translator/scripts/scrape_sillok_korean.py --king 태조
+    python archive/translator/scripts/scrape_sillok_korean.py --resume
 """
 
 from __future__ import annotations

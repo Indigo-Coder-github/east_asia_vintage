@@ -10,9 +10,9 @@ sliding window로 청크를 생성한다. 짧은 기사는 그대로 통과.
 4. max_tokens 초과: 문장 분할 → 정렬 → sliding window 청킹
 
 Usage:
-    python scripts/align_and_chunk.py
-    python scripts/align_and_chunk.py --max-tokens 2048 --chunk-size 4 --overlap 2
-    python scripts/align_and_chunk.py --model google/translategemma-4b-it --limit 100
+    python archive/translator/scripts/align_and_chunk.py
+    python archive/translator/scripts/align_and_chunk.py --max-tokens 2048 --chunk-size 4 --overlap 2
+    python archive/translator/scripts/align_and_chunk.py --model google/translategemma-4b-it --limit 100
 """
 
 from __future__ import annotations

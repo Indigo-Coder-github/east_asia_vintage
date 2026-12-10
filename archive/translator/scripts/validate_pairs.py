@@ -7,9 +7,9 @@
 - trailing space: (漢字) 조사 패턴 (공백이 남은 경우)
 
 Usage:
-    python scripts/validate_pairs.py --input data/parsed/sillok/articles_with_korean.jsonl
-    python scripts/validate_pairs.py --input data/processed/sillok/clean_pairs.jsonl --processed
-    python scripts/validate_pairs.py --input data/parsed/sillok/articles_with_korean.jsonl --dump-flagged
+    python archive/translator/scripts/validate_pairs.py --input data/parsed/sillok/articles_with_korean.jsonl
+    python archive/translator/scripts/validate_pairs.py --input data/processed/sillok/clean_pairs.jsonl --processed
+    python archive/translator/scripts/validate_pairs.py --input data/parsed/sillok/articles_with_korean.jsonl --dump-flagged
 """
 
 from __future__ import annotations

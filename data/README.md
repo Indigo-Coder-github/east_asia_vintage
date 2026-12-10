@@ -8,17 +8,17 @@
 ```
 data/parsed/sillok/articles_with_korean.jsonl   (국역 수집 결과)
   │
-  ▼ [Step 1] python scripts/prepare_pairs.py
+  ▼ [Step 1] python archive/translator/scripts/prepare_pairs.py
   │   필터링 → 중복 제거 → 역자 주석 제거 → 괄호 한자 variant 생성
   │
   data/processed/sillok/clean_pairs.jsonl
   │
-  ▼ [Step 2] python scripts/align_and_chunk.py
+  ▼ [Step 2] python archive/translator/scripts/align_and_chunk.py
   │   토큰 수 계산 → 2048 초과 기사 문장 분할 + sliding window 청킹
   │
   data/processed/sillok/chunked_pairs.jsonl
   │
-  ▼ [Step 3] python scripts/build_dataset.py --save-hf
+  ▼ [Step 3] python archive/translator/scripts/build_dataset.py --save-hf
   │   랜덤 80:10:10 분할 → Gemma 3 instruction 포맷 → HF Dataset 저장
   │
   data/splits/{train,val,test}.jsonl + data/splits/hf_dataset/
@@ -29,7 +29,7 @@ data/parsed/sillok/articles_with_korean.jsonl   (국역 수집 결과)
 ## Stage 0: XML 파싱 결과
 
 **파일:** `data/parsed/sillok/articles.jsonl`
-**생성:** `python scripts/parsers/parse_sillok.py`
+**생성:** `python archive/translator/scripts/parsers/parse_sillok.py`
 **건수:** 414,024건
 
 | 필드 | 타입 | 설명 |
@@ -55,7 +55,7 @@ data/parsed/sillok/articles_with_korean.jsonl   (국역 수집 결과)
 ## Stage 0.5: 국역 수집 결과
 
 **파일:** `data/parsed/sillok/articles_with_korean.jsonl`
-**생성:** `python scripts/scrape_sillok_korean.py`
+**생성:** `python archive/translator/scripts/scrape_sillok_korean.py`
 **샘플:** `data/samples/articles_with_korean.sample.jsonl`
 
 Stage 0의 모든 필드 + 아래 2개 추가:
@@ -70,7 +70,7 @@ Stage 0의 모든 필드 + 아래 2개 추가:
 ## Stage 1: 정제된 병렬 쌍
 
 **파일:** `data/processed/sillok/clean_pairs.jsonl`
-**생성:** `python scripts/prepare_pairs.py`
+**생성:** `python archive/translator/scripts/prepare_pairs.py`
 **샘플:** `data/samples/clean_pairs.sample.jsonl`
 
 | 필드 | 타입 | 설명 |
@@ -97,7 +97,7 @@ Stage 0의 모든 필드 + 아래 2개 추가:
 ## Stage 2: 청킹된 병렬 쌍
 
 **파일:** `data/processed/sillok/chunked_pairs.jsonl`
-**생성:** `python scripts/align_and_chunk.py`
+**생성:** `python archive/translator/scripts/align_and_chunk.py`
 **샘플:** `data/samples/chunked_pairs.sample.jsonl`
 
 | 필드 | 타입 | 설명 |
@@ -131,7 +131,7 @@ Stage 0의 모든 필드 + 아래 2개 추가:
 ## Stage 3: 최종 학습 데이터
 
 **파일:** `data/splits/{train,val,test}.jsonl`
-**생성:** `python scripts/build_dataset.py`
+**생성:** `python archive/translator/scripts/build_dataset.py`
 **샘플:** `data/samples/train.sample.jsonl`
 
 | 필드 | 타입 | 설명 |
@@ -201,7 +201,7 @@ Stage 0의 모든 필드 + 아래 2개 추가:
 ## HuggingFace Dataset
 
 **디렉토리:** `data/splits/hf_dataset/`
-**생성:** `python scripts/build_dataset.py --save-hf`
+**생성:** `python archive/translator/scripts/build_dataset.py --save-hf`
 
 `DatasetDict` (arrow 형식)으로 저장. `train`, `val`, `test` split 포함.
 `data/splits/{train,val,test}.jsonl`과 동일한 스키마.

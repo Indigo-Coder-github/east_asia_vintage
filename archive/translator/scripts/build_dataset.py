@@ -8,9 +8,9 @@ Gemma 3 턴 구조의 instruction 템플릿을 적용하여 최종 데이터셋�
     - 제외: 고종, 순종 (za, zb, zc) — 근대 문체 전환기, 일본어·서양 용어 혼용
 
 Usage:
-    python scripts/build_dataset.py
-    python scripts/build_dataset.py --save-hf
-    python scripts/build_dataset.py --seed 42 --train-ratio 0.8 --val-ratio 0.1
+    python archive/translator/scripts/build_dataset.py
+    python archive/translator/scripts/build_dataset.py --save-hf
+    python archive/translator/scripts/build_dataset.py --seed 42 --train-ratio 0.8 --val-ratio 0.1
 """
 
 from __future__ import annotations

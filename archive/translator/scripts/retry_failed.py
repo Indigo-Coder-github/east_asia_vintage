@@ -13,10 +13,10 @@ articles_with_korean.jsonl에서 API 오류로 국역이 누락된 일자를 찾
     간헐적 API 불안정으로 일부만 누락된 경우에 유용.
 
 Usage:
-    python scripts/retry_failed.py                     # 에러 일자만 재시도
-    python scripts/retry_failed.py --all-null           # null 포함 일자 전부
-    python scripts/retry_failed.py --dry-run            # 대상만 확인
-    python scripts/retry_failed.py --king 태조          # 특정 왕대만
+    python archive/translator/scripts/retry_failed.py                     # 에러 일자만 재시도
+    python archive/translator/scripts/retry_failed.py --all-null           # null 포함 일자 전부
+    python archive/translator/scripts/retry_failed.py --dry-run            # 대상만 확인
+    python archive/translator/scripts/retry_failed.py --king 태조          # 특정 왕대만
 """
 
 from __future__ import annotations

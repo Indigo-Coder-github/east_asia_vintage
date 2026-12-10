@@ -9,9 +9,9 @@
 4. 괄호 한자 variant 생성 (clean/annotated/mixed 중 1개 선택)
 
 Usage:
-    python scripts/prepare_pairs.py
-    python scripts/prepare_pairs.py --clean-ratio 0.5 --annotated-ratio 0.3 --mixed-ratio 0.2
-    python scripts/prepare_pairs.py --note-detection strict --limit 100
+    python archive/translator/scripts/prepare_pairs.py
+    python archive/translator/scripts/prepare_pairs.py --clean-ratio 0.5 --annotated-ratio 0.3 --mixed-ratio 0.2
+    python archive/translator/scripts/prepare_pairs.py --note-detection strict --limit 100
 """
 
 from __future__ import annotations
