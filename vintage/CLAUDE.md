@@ -15,7 +15,7 @@
 ## 불변 규칙 — 어기면 프로젝트의 의미가 사라진다
 
 1. **현대 가중치·현대 토크나이저 금지.** 베이스는 `AutoModelForCausalLM.from_config()` random init. 기존 고전 LM(Xunzi, SikuGPT 등)은 외부 유창성 심판으로만 쓴다.
-2. **모든 학습 데이터(PT·CPT·SFT)는 컷오프 상한과 西學/蘭学 기술 숙달 텍스트 제거를 통과한다.** C4(변혁을 모름)는 학습 신호가 아니라 데이터 컷이다.
+2. **모든 학습 데이터(PT·CPT·SFT)는 컷오프 상한과 西學/蘭学 기술 숙달 텍스트 제거를 통과한다.** C4(변혁을 모름)는 학습 신호가 아니라 데이터 컷이다. 컷오프는 **작품이 완성된 해**로 따진다. 저자의 왕조나 총서(사고전서 등)를 만든 해가 아니다(2026-12-11 사용자, DESIGN §8.1).
 3. **SFT 데이터도 period-locked.** 語錄·問答·筆談을 chat template로 재구성한다. Alpaca류 현대 instruction 데이터는 쓰지 않는다.
 4. **토크나이저는 모델과 같은, 스크럽이 끝난 코퍼스로 학습한다.** 실험은 임시 코퍼스로 해도 되지만 최종본은 스크럽 완료 코퍼스로 다시 학습한다.
 5. **번역기와 독립.** 번역기는 2026-12-10에 아카이브되어 `archive/translator/`에 있다. vintage는 그 코드(`archive/translator/scripts/`, `training/`, `inference/`)와 번역 모델을 import하거나 호출하지 않는다. 공유하는 것은 실록 원문 데이터(`data/parsed/sillok/articles.jsonl`)뿐이고 읽기만 한다. 번역기 쪽 파일 수정이 필요해 보이면 먼저 사용자에게 묻는다.
@@ -27,16 +27,17 @@
   - 지금 있는 것 (모두 만든 코드는 `vintage/corpus/`)
     - `raw/kanripo/`: 책마다 bare git 저장소 `<번호>.git`. 본문은 `master` 브랜치, 책별 정보는 `manifest.jsonl` (`download_kanripo.py`)
     - `raw/joseon/`: 삼국사기 등 조선 사료 5종의 zip과 출처 `source.json` (`download_joseon.py`)
+    - `raw/wikisource/`: 위키문헌의 명말 역사서. 책마다 `<이름>.jsonl`(한 줄이 한 쪽, 위키 원문 그대로), 출처와 연도는 `sources.json` (`download_wikisource.py`)
     - `interim/sillok_hanja.jsonl`: 실록에서 한자만 뽑은 것 (`extract_sillok.py`)
     - `kanripo_books.csv`: Kanripo 책 목록 (시대 · 저자 · 주의 표시)
-- 모든 코퍼스 레코드에 provenance 필드를 둔다: `source`, `country`(joseon/qing/edo/shared), 연대 정보, 원 ID. LoRA 데이터 분리와 컷오프 검사에 필요하다.
+- 모든 코퍼스 레코드에 provenance 필드를 둔다: `source`, `country`(joseon/qing/edo/shared), 연대 정보(작품이 완성된 해), 원 ID. LoRA 데이터 분리와 컷오프 검사에 필요하다.
 - **실록 재활용:** `data/parsed/sillok/articles.jsonl` (번역기 파이프라인 Stage 0 산출물, 414,024건). 쓸 필드는 `original`, `king_code`, `date_western`, `article_id`.
   - `date_western`은 `1392-07-17L0`처럼 접미사가 붙는다. 파싱할 때 처리한다.
   - `original` 앞에 `○丙申/十七日丙申,` 같은 머리표가 있다.
-  - 실록은 사후 편찬이라 편찬자가 아는 뒷일이 기사에 섞인다(DESIGN §5.5). 史臣曰 논평은 빼지 않고 학습에 넣는다(2026-12-10 사용자).
+  - 실록은 사후 편찬이라 편찬자가 아는 뒷일이 기사에 섞인다(DESIGN §5.5). 그래서 기사 날짜가 아니라 실록마다 편찬이 끝난 해로 거른다(DESIGN §8.1). 史臣曰 논평은 빼지 않고 학습에 넣는다(2026-12-10 사용자).
   - 스키마 상세는 `data/README.md`.
-- **v0 최소 셋:** Kanripo KR1–KR5(불교 KR6 제외) + 실록, 둘 다 컷오프 이전분.
-- **라이선스:** Kanripo·ect-krp는 CC-BY-SA 4.0. ITKC(한국고전종합DB)는 크롤링 금지 — data.go.kr 공개분만 쓴다. 산출물 공개는 라이선스 재검토 후에만.
+- **v0 최소 셋:** Kanripo KR1–KR5(불교 KR6 제외) + 위키문헌의 명말 역사서 + 실록, 모두 컷오프 이전분.
+- **라이선스:** Kanripo·ect-krp와 위키문헌은 CC-BY-SA 4.0. ITKC(한국고전종합DB)는 크롤링 금지 — data.go.kr 공개분만 쓴다. 산출물 공개는 라이선스 재검토 후에만.
 
 ## 작업 순서 (v0-a)
 
