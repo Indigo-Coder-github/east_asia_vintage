@@ -1,0 +1,36 @@
+# PT 크기 비교 실험. 같은 임시 코퍼스(약 4.9억 토큰)로 모델 크기와 반복 횟수만 바꾼다.
+# 실행 이름: <크기>_e<반복 횟수>. 비교는 한 서버 안에서만 한다 (DESIGN §5.7).
+
+defaults:
+  data: data/vintage/interim/pt_test
+  out: runs/pt_ladder
+  block: 1024            # 문맥 길이 (토큰)
+  global_batch: 64       # 한 스텝의 토막 수. GPU 장수가 달라도 같게 맞춘다
+  device_batch: 64       # GPU 한 장의 토막 수
+  epochs: 1
+  lr: 6.0e-4
+  weight_decay: 0.1
+  warmup: 0.02           # 전체 스텝 중 warmup 비율
+  bf16: true
+  compile: false
+  attention: sdpa
+  tie_embeddings: true
+  workers: 4
+  seed: 42
+  evals: 40              # 학습 중 검증 횟수
+  eval_blocks: 2000      # 검증에 쓰는 토막 수
+  sample_length: 200
+  prompts: ["上曰", "天下之", "倭賊", "大明", "西洋", "問曰何謂仁答曰"]
+
+runs:
+  # 크기 사다리, 1회 학습
+  s15_e1:  {hidden: 384,  layers: 6,  heads: 6,  ffn: 1024, lr: 1.0e-3}
+  m40_e1:  {hidden: 512,  layers: 10, heads: 8,  ffn: 1536, lr: 8.0e-4}
+  b93_e1:  {hidden: 768,  layers: 12, heads: 12, ffn: 2048}
+  l337_e1: {hidden: 1024, layers: 24, heads: 16, ffn: 3072, lr: 3.0e-4, device_batch: 32}
+  # 반복 학습: 데이터가 고정일 때 큰 모델이 여러 번 돌려서 나아지는지
+  b93_e3:  {hidden: 768,  layers: 12, heads: 12, ffn: 2048, epochs: 3}
+  l337_e3: {hidden: 1024, layers: 24, heads: 16, ffn: 3072, lr: 3.0e-4, device_batch: 32, epochs: 3}
+  # 동작 확인용 (CPU에서도 돈다)
+  smoke:   {hidden: 64, layers: 2, heads: 2, ffn: 128, device_batch: 4, global_batch: 4,
+            block: 128, train_blocks: 160, eval_blocks: 20, evals: 2, sample_length: 30}
