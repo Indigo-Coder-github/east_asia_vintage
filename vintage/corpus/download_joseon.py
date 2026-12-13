@@ -23,12 +23,28 @@ from pathlib import Path
 PORTAL = "https://www.data.go.kr"
 # 폴더 이름: (공공데이터포털 번호, 책 이름, 제공 기관, 이용 조건)
 KOGL1 = "공공누리 1유형(출처표시), 인공지능 학습용"
+FREE = "이용허락범위 제한 없음"
 BOOKS: dict[str, tuple[str, str, str, str]] = {
     "samguk_sagi": ("15053635", "삼국사기", "국사편찬위원회", KOGL1),
     "samguk_yusa": ("15053634", "삼국유사", "국사편찬위원회", KOGL1),
     "goryeosa": ("15053637", "고려사", "국사편찬위원회", KOGL1),
     "goryeosa_jeoryo": ("15115521", "고려사절요", "국사편찬위원회", KOGL1),
-    "yeoji_seungnam": ("15141472", "신증동국여지승람", "한국고전번역원", "이용허락범위 제한 없음"),
+    "yeoji_seungnam": ("15141472", "신증동국여지승람", "한국고전번역원", FREE),
+    # 2026-12-13 추가. 컷오프 뒤에 완성된 책도 섞여 있다. 고르는 것은 코퍼스 정리 단계에서 한다.
+    "bibyeonsa_deungnok": ("15053636", "비변사등록", "국사편찬위원회", KOGL1),
+    "seungjeongwon_ilgi": ("15064218", "승정원일기", "국사편찬위원회", KOGL1),
+    "yeolseong_jijang_tonggi": ("15141452", "열성지장통기", "한국고전번역원", FREE),
+    "seja_haengjeok": ("15141458", "세자행적", "한국고전번역원", FREE),
+    "jongban_haengjeok": ("15141460", "종반행적", "한국고전번역원", FREE),
+    "gukjo_inmulgo": ("15141464", "국조인물고", "한국고전번역원", FREE),
+    "inmulgo": ("15141467", "인물고", "한국고전번역원", FREE),
+    "yeongnam_inmulgo": ("15141469", "영남인물고", "한국고전번역원", FREE),
+    "donghyeon_juui": ("15141470", "동현주의", "한국고전번역원", FREE),
+    "dongguk_yeojiji": ("15141473", "동국여지지", "한국고전번역원", FREE),
+    "yeoji_doseo": ("15141474", "여지도서", "한국고전번역원", FREE),
+    "yeodo_biji": ("15141476", "여도비지", "한국고전번역원", FREE),
+    "daedong_jiji": ("15141477", "대동지지", "한국고전번역원", FREE),
+    "yeojae_chwaryo": ("15141479", "여재촬요", "한국고전번역원", FREE),
 }
 
 

@@ -26,7 +26,8 @@
 - vintage 데이터는 `data/vintage/` 아래에 둔다(git 미추적). `raw/`(받은 원문), `interim/`(한자 추출본), `corpus/`(스크럽 완료), `tokenizer/`.
   - 지금 있는 것 (모두 만든 코드는 `vintage/corpus/`)
     - `raw/kanripo/`: 책마다 bare git 저장소 `<번호>.git`. 본문은 `master` 브랜치, 책별 정보는 `manifest.jsonl` (`download_kanripo.py`)
-    - `raw/joseon/`: 삼국사기 등 조선 사료 5종의 zip과 출처 `source.json` (`download_joseon.py`)
+    - `raw/joseon/`: 조선 사료 19종의 zip과 출처 `source.json` (`download_joseon.py`). 삼국사기 · 고려사 등 5종, 비변사등록, 승정원일기, 한국고전총간 12종. 컷오프 뒤에 완성된 책도 섞여 있다
+    - `interim/kanripo_hanja.jsonl`: Kanripo에서 한자와 작은 주의 괄호만 뽑은 것. 구역마다 한 줄 (`extract_kanripo.py`)
     - `raw/wikisource/`: 위키문헌의 명말 역사서. 책마다 `<이름>.jsonl`(한 줄이 한 쪽, 위키 원문 그대로), 출처와 연도는 `sources.json` (`download_wikisource.py`)
     - `interim/sillok_hanja.jsonl`: 실록에서 한자만 뽑은 것 (`extract_sillok.py`)
     - `kanripo_books.csv`: Kanripo 책 목록 (시대 · 저자 · 주의 표시)
@@ -49,12 +50,11 @@
 2. **PT 골격:** Qwen3 구조(`Qwen3Config`)를 `from_config`로 초기화 + HF Trainer, causal LM collator(`mlm=False`), 고정 길이 packing. RTX 3060 12GB PC에서 아주 작은 config로 smoke test.
 3. **PT 본학습 (L40S 또는 B200):** DDP, flash-attention-2, bf16. 서버 겸용 조건은 DESIGN §5.7. `torch.compile`은 켬/끔을 실측 비교한다.
 4. **v0-a 검증 (DESIGN §6.6):** val PPL, n-gram 실재율, 외부 심판, 라운드트립(선택, 범용 LLM), 스팟체크.
-5. **조선 CPT-LoRA (Unsloth)** → v0-b 순진성 확인.
+5. **조선 CPT-LoRA (HF Trainer + PEFT)** → v0-b 순진성 확인.
 
 ## 실측·재확인 대기 — 단정하지 말 것
 
 - `torch.compile` 이득 (throughput, 재컴파일, 그래프 브레이크)
-- Unsloth from-scratch PR #1346 상태 — 머지됐으면 툴 분업(DESIGN §5.7) 재검토를 제안
 - char vs BPE, 임베딩 tying 효과
 - 토큰 예산 → 모델 크기(100–350M 중)
 
@@ -64,7 +64,7 @@
 - 개발 (GPU PC): RTX 3060 12GB, Windows — smoke test와 소형 config만
 - 학습(기본): 연구용 서버 L40S × 2 (DDP). 모든 학습은 여기서만으로도 돌아가야 한다
 - 학습(가속, 선택): B200 Slurm 클러스터. 클러스터 이용 규칙을 지키면 Claude가 알아서 작업을 제출해도 된다(2026-12-10 사용자)
-- 주요 라이브러리: transformers, datasets, tokenizers, accelerate, flash-attn, unsloth(CPT·SFT 단계)
+- 주요 라이브러리: transformers, datasets, tokenizers, accelerate, flash-attn, peft(CPT·SFT 단계)
 
 ## 제안 디렉토리 구조 (필요해질 때 만든다)
 
@@ -75,7 +75,7 @@ vintage/
 ├── corpus/      # 수집·dedup·西學 스크럽·컷오프 트림·누출 검사
 ├── tokenizer/   # 토크나이저 학습·비교
 ├── pretrain/    # from_config PT (HF Trainer)
-├── adapt/       # CPT·SFT LoRA (Unsloth)
+├── adapt/       # CPT·SFT LoRA (HF Trainer + PEFT)
 ├── eval/        # §6.6 v0 검증, §6.3 gap/leak, §6.7 창발성
 └── configs/
 ```

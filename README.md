@@ -51,7 +51,7 @@ python archive/translator/scripts/parsers/parse_sillok.py
 
 - Python 3.10+
 - GPU: L40S × 2 (학습 기본), B200 (학습 가속, 선택), RTX 3060 12GB (로컬 테스트)
-- vintage 주요 의존성: transformers, tokenizers, datasets, accelerate, flash-attn, unsloth (CPT·SFT 단계)
+- vintage 주요 의존성: transformers, tokenizers, datasets, accelerate, flash-attn, peft (CPT·SFT 단계)
 
 ## 라이선스
 
