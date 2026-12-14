@@ -34,6 +34,14 @@
     - `raw/daizhige/`: 殆知阁 txt 15,694개 (GitHub `garychowcmu/daizhigev20`를 그대로 받은 것, 간체). 아직 학습에 쓰지 않는다
     - `daizhige_files.csv`: 殆知阁 파일마다 분량 · 간체 비율 · 백화 지표 · Kanripo와 겹치는 비율 (`survey_daizhige.py`)
     - `interim/kanripo_13gram_sample.npy`: Kanripo 13글자 조각 해시 표본. 겹침 검사용 (`survey_daizhige.py`)
+    - `daizhige_candidates.csv`: 殆知阁 새 글 10만 자 이상 436개의 시대 분류(제목으로 나눈 것, 미확인)와 청초 책 연도 메모
+    - `daizhige_candidates_ws.csv`: 위 목록에 위키문헌 번체본(제목 · 쪽수 · 바이트)을 더한 것 (`find_wikisource_copies.py`)
+    - `wikisource_ming_works.csv`: 위키문헌 `Category:明朝`의 작품별 쪽수 · 바이트와 Kanripo · 殆知阁에 같은 제목이 있는지 (`list_wikisource_ming.py`)
+    - `raw/openguji/`: 허깅페이스 `beibeifeng/open-chinese-guji-structured`의 고전 부분(gold · silver · draft parquet). 중국어 위키문헌 덤프 전체를 정리한 것, CC BY-SA. 출처는 `source.json` (`download_hf_datasets.py`)
+    - `openguji_books.csv`: 위키문헌(OpenGuji) 책마다 분량 · 백화 지표 · Kanripo · 殆知阁 · OKHC와 겹치는 비율 (`survey_openguji.py`)
+    - `openguji_candidates.csv`: 그중 셋 모두와 20% 미만 겹치는 3만 자 이상 254권의 나라 · 시대 분류 (미확인)
+    - `interim/daizhige_13gram_sample.npy`, `interim/okhc_13gram_sample.npy`: 殆知阁 · OKHC 13글자 조각 해시 표본 (`survey_openguji.py`)
+    - `raw/okhc/`: 허깅페이스 `seyoungsong/Open-Korean-Historical-Corpus` 중 1880년대 이전 자료 파일(jsonl). CC BY-NC. `klc`(한국문집총간)는 ITKC를 크롤링한 것이라 학습에 쓸지 미정 (`download_hf_datasets.py`)
 - 모든 코퍼스 레코드에 provenance 필드를 둔다: `source`, `country`(joseon/qing/edo/shared), 연대 정보(작품이 완성된 해), 원 ID. LoRA 데이터 분리와 컷오프 검사에 필요하다.
 - **실록 재활용:** `data/parsed/sillok/articles.jsonl` (번역기 파이프라인 Stage 0 산출물, 414,024건). 쓸 필드는 `original`, `king_code`, `date_western`, `article_id`.
   - `date_western`은 `1392-07-17L0`처럼 접미사가 붙는다. 파싱할 때 처리한다.
