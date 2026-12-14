@@ -31,6 +31,9 @@
     - `raw/wikisource/`: 위키문헌의 명말 역사서. 책마다 `<이름>.jsonl`(한 줄이 한 쪽, 위키 원문 그대로), 출처와 연도는 `sources.json` (`download_wikisource.py`)
     - `interim/sillok_hanja.jsonl`: 실록에서 한자만 뽑은 것 (`extract_sillok.py`)
     - `kanripo_books.csv`: Kanripo 책 목록 (시대 · 저자 · 주의 표시)
+    - `raw/daizhige/`: 殆知阁 txt 15,694개 (GitHub `garychowcmu/daizhigev20`를 그대로 받은 것, 간체). 아직 학습에 쓰지 않는다
+    - `daizhige_files.csv`: 殆知阁 파일마다 분량 · 간체 비율 · 백화 지표 · Kanripo와 겹치는 비율 (`survey_daizhige.py`)
+    - `interim/kanripo_13gram_sample.npy`: Kanripo 13글자 조각 해시 표본. 겹침 검사용 (`survey_daizhige.py`)
 - 모든 코퍼스 레코드에 provenance 필드를 둔다: `source`, `country`(joseon/qing/edo/shared), 연대 정보(작품이 완성된 해), 원 ID. LoRA 데이터 분리와 컷오프 검사에 필요하다.
 - **실록 재활용:** `data/parsed/sillok/articles.jsonl` (번역기 파이프라인 Stage 0 산출물, 414,024건). 쓸 필드는 `original`, `king_code`, `date_western`, `article_id`.
   - `date_western`은 `1392-07-17L0`처럼 접미사가 붙는다. 파싱할 때 처리한다.
