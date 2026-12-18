@@ -75,7 +75,7 @@ def load_groups(path: Path, min_size: int = 20_000) -> dict[str, list[str]]:
     groups: dict[str, list[str]] = defaultdict(list)
     for line in path.open(encoding="utf-8"):
         r = json.loads(line)
-        if r["book"] != "明實錄":
+        if r["book"] != "明實錄" or r.get("conversion"):  # 변환했거나 자동 변환 흔적이 있는 쪽은 정답이 아니다
             continue
         m = REIGN.search(r["title"])
         key = m.group(0) if m else SMALL_GROUP
@@ -180,6 +180,8 @@ class ContextS2T:
     def convert(self, s: str, o: str | None = None) -> str:
         """간체 글(한자만)을 번체로. `o`는 같은 글의 OpenCC 결과 (없으면 여기서 만든다)."""
         o = S2T.convert(s) if o is None else o
+        if len(o) != len(s):  # OpenCC가 글자 수를 바꾸면 글자 단위 결과를 쓴다
+            o = s.translate(S2T_CHAR)
         return "".join(self.choose(s, o, i) for i in range(len(s)))
 
     def majority(self, s: str, o: str) -> str:

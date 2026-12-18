@@ -2,8 +2,11 @@
 
 `text`에는 한자와 작은 주의 괄호 `(` `)`만 남긴다 (Kanripo · OpenGuji 추출본과 같다).
 
-쪽을 통째로 빼는 것 (`DROP_PAGES`와 간체 판정)
-- 간체로 입력된 쪽: 쪽 글자의 간체 비율(간체 / (간체 + 번체))이 `--simplified` 이상. 번체 쪽은 0.01–0.09다
+쪽을 통째로 빼는 것 (`DROP_PAGES` · `REPLACED_PAGES`와 간체 판정)
+- 간체로 입력된 명실록 쪽: 쪽 글자의 간체 비율(간체 / (간체 + 번체))이 `--simplified` 이상. 번체 쪽은 0.01–0.09다.
+  이 대들은 殆知阁 간체본을 통째로 변환해 쓴다 (`extract_daizhige_mingshilu.py`)
+- 번체로 올라왔지만 자동 변환본으로 보이는 명실록 쪽: 太祖 · 孝宗 (于가 거의 없고 皇後 · 太後가 있음, LOG 2026-12-18).
+  같은 이유로 殆知阁 변환본으로 대신한다
 - 후대에 붙은 발문: 續幸存錄/附記 (吳三桂가 죽은 뒤의 일)
 - 두 벌 올라온 글: 明實錄의 仁宗實錄(세 벌 중 `大明仁宗昭皇帝實錄/卷001–010`만 쓴다), 先撥志始/卷上(`/01`과 같은 글)
 - 목차 · 틀뿐인 쪽: 남은 한자가 `--min-han`(50)자 미만
@@ -21,6 +24,9 @@
   - `{{!|글자|부품 설명}}`은 글자만 남기고, 글자 없이 부품으로만 적은 `{{?|…}}`와 본문의 부품 설명(⿰金粤 등)은 뺀다
 - 외부 주소, ctext본의 쪽 머리 (`史／編年／…(P.1263)`)
 
+간체로 올라온 명실록 밖의 쪽(崇禎長編 · 續幸存錄 각 1쪽)은 번체 원문을 구하지 못해 문맥 변환기(`s2t_context.py`)로 바꿔 넣는다.
+변환기는 이 실행에서 남긴 명실록 번체 쪽으로 배운다 (DESIGN §8.1: 원문을 먼저 찾고, 못 찾으면 변환).
+
 작은 주: `{{*|…}}` · `<small>` · `<sub>` · 본문의 `（…）`를 모두 `( )`로 맞춘다. `原注：`라는 머리는 뗀다.
 작게 쓴 `臣`(`{{*|臣}}` · `<small>臣</small>`)은 주가 아니라 본문으로 둔다.
 쪽 안에서 똑같은 줄(20자 이상)이 다시 나오면 뺀다.
@@ -30,6 +36,8 @@ ctext본 명실록은 날짜마다 기사를 다시 싣고 쪽이 바뀌는 곳�
 - `data/vintage/interim/wikisource_hanja.jsonl`: 쪽 하나가 한 줄
   - `id`(`ws_<pageid>`) · `source`(wikisource) · `via` · `country`(shared) · `book` · `book_key` · `title`(쪽 제목) · `author`
   - `year`(`sources.json`의 완성 연도, 확인 전) · `year_basis` · `section`(本文) · `revid` · `timestamp` · `text`
+  - `conversion`: 빈 값이면 올라온 글 그대로. 문맥 변환한 쪽과, 책 전체가 자동 변환된 흔적이 있는 책(`AUTO_CONVERTED_BOOKS`)에 적는다.
+    이런 글에서는 曆/歷 같은 글자를 원문이 아니라 변환기가 골랐으므로 피휘로 찾는 누출 검사에서 뺀다
 - `data/vintage/wikisource_pages.csv`: 받은 쪽 하나가 한 줄. 남겼는지와 뺀 이유, 글자 수, 간체 비율, 뺀 주의 수
 
 실행 (레포 루트에서):
@@ -48,6 +56,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from s2t_context import ContextS2T, han_only, kanripo_freq
 from survey_daizhige import HAN, S2T, T2S
 
 DROP_PAGES: dict[str, str] = {
@@ -56,6 +65,12 @@ DROP_PAGES: dict[str, str] = {
     "明實錄/仁宗昭皇帝實錄/卷一上": "두 벌 (仁宗實錄)",
     "先撥志始/卷上": "두 벌 (先撥志始/01과 같은 글)",
 }
+REPLACED_PAGES = re.compile(r"^大明太祖高皇帝實錄/|^明實錄/大明孝宗敬皇帝實錄/卷")
+REPLACED_REASON = "자동 변환본으로 보임 (殆知阁 문맥 변환본으로 대신)"
+SIMPLIFIED_MING_REASON = "간체 (殆知阁 문맥 변환본으로 대신)"
+CONVERTED = "간→번 문맥 변환 (s2t_context.py)"
+AUTO_CONVERTED_BOOKS = {"烈皇小識", "永曆實錄", "弘光實錄鈔", "酌中志"}  # 面/麵 · 范/範 · 歷/曆 비율 (LOG 2026-12-18)
+AUTO_CONVERTED = "자동 변환 흔적 (번체 원문 못 구함)"
 DROP_SECTIONS: dict[str, set[str]] = {
     "鹿樵紀聞": {"跋"},
     "崇禎遺錄": {"跋"},
@@ -483,6 +498,15 @@ def simplified_ratio(text: str) -> tuple[float | None, int, int]:
     return (s / (s + t) if s + t else None), s, t
 
 
+def convert_han(model: ContextS2T, text: str) -> str:
+    """글의 한자만 문맥 변환기로 번체로 바꾸고 괄호 등은 그 자리에 둔다."""
+    pos = [i for i, c in enumerate(text) if HAN.fullmatch(c)]
+    out = list(text)
+    for i, c in zip(pos, model.convert("".join(text[i] for i in pos))):
+        out[i] = c
+    return "".join(out)
+
+
 def main() -> None:
     """책마다 쪽을 읽어 뽑는다."""
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -491,43 +515,63 @@ def main() -> None:
     p.add_argument("--pages-csv", type=Path, default=Path("data/vintage/wikisource_pages.csv"))
     p.add_argument("--simplified", type=float, default=0.2, help="이 간체 비율 이상인 쪽은 뺀다")
     p.add_argument("--min-han", type=int, default=50, help="한자가 이보다 적은 쪽은 목차로 보고 뺀다")
+    p.add_argument("--kanripo", type=Path, default=Path("data/vintage/interim/kanripo_hanja.jsonl"), help="변환기의 번체 글자 빈도")
+    p.add_argument("--kanripo-chars", type=int, default=30_000_000)
     a = p.parse_args()
 
     sources = json.loads((a.raw / "sources.json").read_text(encoding="utf-8"))
     rows: list[dict] = []
+    recs: list[dict] = []
     total_templates: Counter = Counter()
+    for key, meta in sources.items():
+        for line in (a.raw / f"{key}.jsonl").open(encoding="utf-8"):
+            pg = json.loads(line)
+            w = pg["wikitext"]
+            ctext = len(CTEXT_PAGE.findall(re.sub(r"<ref.*?</ref>", "", w, flags=re.S))) >= 5
+            text, st = clean_page(pg["title"], w, ctext, editions=key == "ming_shilu")
+            total_templates.update(st.templates)
+            han = text.replace("(", "").replace(")", "")
+            ratio, n_s, n_t = simplified_ratio(han)
+            reason = DROP_PAGES.get(pg["title"], "")
+            if not reason and REPLACED_PAGES.search(pg["title"]):
+                reason = REPLACED_REASON
+            convert = False
+            if not reason and ratio is not None and ratio >= a.simplified and len(han) >= 50:
+                if key == "ming_shilu":
+                    reason = SIMPLIFIED_MING_REASON
+                else:
+                    convert = True
+            if not reason and len(han) < a.min_han:
+                reason = "본문 없음 (목차 · 틀뿐, 한자 50자 미만)"
+            conversion = CONVERTED if convert else AUTO_CONVERTED if meta["title"] in AUTO_CONVERTED_BOOKS else ""
+            rows.append({
+                "book_key": key, "책": meta["title"], "쪽": pg["title"], "pageid": pg["pageid"],
+                "원문한자": sum(1 for c in w if HAN.fullmatch(c)), "한자": len(han),
+                "상태": "뺌" if reason else "남김", "이유": reason, "변환": "" if reason else conversion,
+                "간체비율": round(ratio, 3) if ratio is not None else "",
+                "작은주": st.notes, "뺀_편집자주": st.editorial, "뺀_교감기": st.collation, "뺀_각주": st.refs,
+                "뺀_겹친줄": st.dup_lines, "ctext본": int(ctext),
+                "표제어_못찾음": st.label_missing, "주끝_의심": st.note_suspect, "남은_마침표": st.dot_left, "뺀_쪽수참조": st.page_refs,
+            })
+            if reason:
+                continue
+            recs.append({"id": f"ws_{pg['pageid']}", "source": "wikisource", "via": "zh.wikisource.org API",
+                         "country": "shared", "book": meta["title"], "book_key": key, "title": pg["title"],
+                         "author": meta["author"], "year": meta["completed"], "year_basis": meta["completed_basis"],
+                         "section": "本文", "revid": pg["revid"], "timestamp": pg["timestamp"],
+                         "conversion": conversion, "text": text})
+
+    # 간체 쪽은 남긴 명실록 번체 쪽으로 배운 문맥 변환기로 바꾼다
+    if any(r["conversion"] == CONVERTED for r in recs):
+        model = ContextS2T(kanripo_freq(a.kanripo, a.kanripo_chars))
+        model.add([han_only(r["text"]) for r in recs if r["book_key"] == "ming_shilu" and not r["conversion"]])
+        for r in recs:
+            if r["conversion"] == CONVERTED:
+                r["text"] = convert_han(model, r["text"])
     a.out.parent.mkdir(parents=True, exist_ok=True)
     with a.out.open("w", encoding="utf-8") as f:
-        for key, meta in sources.items():
-            for line in (a.raw / f"{key}.jsonl").open(encoding="utf-8"):
-                pg = json.loads(line)
-                w = pg["wikitext"]
-                ctext = len(CTEXT_PAGE.findall(re.sub(r"<ref.*?</ref>", "", w, flags=re.S))) >= 5
-                text, st = clean_page(pg["title"], w, ctext, editions=key == "ming_shilu")
-                total_templates.update(st.templates)
-                han = text.replace("(", "").replace(")", "")
-                ratio, n_s, n_t = simplified_ratio(han)
-                reason = DROP_PAGES.get(pg["title"], "")
-                if not reason and ratio is not None and ratio >= a.simplified and len(han) >= 50:
-                    reason = "간체"
-                if not reason and len(han) < a.min_han:
-                    reason = "본문 없음 (목차 · 틀뿐, 한자 50자 미만)"
-                rows.append({
-                    "book_key": key, "책": meta["title"], "쪽": pg["title"], "pageid": pg["pageid"],
-                    "원문한자": sum(1 for c in w if HAN.fullmatch(c)), "한자": len(han),
-                    "상태": "뺌" if reason else "남김", "이유": reason,
-                    "간체비율": round(ratio, 3) if ratio is not None else "",
-                    "작은주": st.notes, "뺀_편집자주": st.editorial, "뺀_교감기": st.collation, "뺀_각주": st.refs,
-                    "뺀_겹친줄": st.dup_lines, "ctext본": int(ctext),
-                    "표제어_못찾음": st.label_missing, "주끝_의심": st.note_suspect, "남은_마침표": st.dot_left, "뺀_쪽수참조": st.page_refs,
-                })
-                if reason:
-                    continue
-                rec = {"id": f"ws_{pg['pageid']}", "source": "wikisource", "via": "zh.wikisource.org API",
-                       "country": "shared", "book": meta["title"], "book_key": key, "title": pg["title"],
-                       "author": meta["author"], "year": meta["completed"], "year_basis": meta["completed_basis"],
-                       "section": "本文", "revid": pg["revid"], "timestamp": pg["timestamp"], "text": text}
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        for r in recs:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
     with a.pages_csv.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
