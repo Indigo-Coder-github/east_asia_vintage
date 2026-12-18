@@ -7,6 +7,7 @@
 - `vintage/DESIGN.md`가 설계의 단일 출처다. 작업 전에 관련 절을 읽는다.
   - 결정 사항 §8 · 학습 툴링 §5.7 · 누출 스크럽 §5.5 · v0 검증 §6.6 · 로드맵 §10
 - 설계 결정을 바꿀 때는 DESIGN.md §8을 먼저 고치고 그다음 코드를 바꾼다.
+- `vintage/METHODS.md`: 논문 방법론에 들어갈 만한 방법의 상세 기록 (방법 · 설정 · 결과 · 한계 · 재현). 그런 방법을 새로 만들거나 고치면 여기에도 적는다.
 
 ## 무엇을 만드는가
 
@@ -29,6 +30,7 @@
     - `raw/joseon/`: 조선 사료 19종의 zip과 출처 `source.json` (`download_joseon.py`). 삼국사기 · 고려사 등 5종, 비변사등록, 승정원일기, 한국고전총간 12종. 컷오프 뒤에 완성된 책도 섞여 있다
     - `interim/kanripo_hanja.jsonl`: Kanripo에서 한자와 작은 주의 괄호만 뽑은 것. 구역마다 한 줄 (`extract_kanripo.py`)
     - `raw/wikisource/`: 위키문헌의 명말 역사서. 책마다 `<이름>.jsonl`(한 줄이 한 쪽, 위키 원문 그대로), 출처와 연도는 `sources.json` (`download_wikisource.py`)
+    - `interim/wikisource_hanja.jsonl`: 위키문헌 명말 역사서 19종의 한자와 작은 주 괄호. 쪽 하나가 한 줄. 간체 쪽 · 두 벌 · 후대 발문 · 명실록 ctext본의 교감기는 뺐다 (`extract_wikisource.py`). 쪽마다 남김 · 뺌과 까닭은 `wikisource_pages.csv`
     - `interim/sillok_hanja.jsonl`: 실록에서 한자만 뽑은 것 (`extract_sillok.py`)
     - `kanripo_books.csv`: Kanripo 책 목록 (시대 · 저자 · 주의 표시)
     - `raw/daizhige/`: 殆知阁 txt 15,694개 (GitHub `garychowcmu/daizhigev20`를 그대로 받은 것, 간체). 아직 학습에 쓰지 않는다
