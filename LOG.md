@@ -40,7 +40,8 @@
 - 체크포인트 정리
   - l337 3회의 최종 가중치만 `runs/pt_ladder/l337_e3/final/`로 가져옴 (`checkpoint-22810`의 `model.safetensors` 1.38GB · `config.json` · `trainer_state.json`, optimizer 제외). 평가 코드 개발과 LoRA를 붙여 보는 smoke test에 쓸 것
     - sha256이 B200 쪽과 같음. 텐서 266개, 파라미터 345,320,448개(fp32)로 `result.json`과 같음
-  - B200 `~/vintage_pt/runs/pt_ladder/`의 체크포인트(실행마다 2개, 합계 약 21GB)는 지우는 명령을 사용자에게 줌. B200 공유 저장소 사용률이 90%(120T 중 108T)
+  - B200 `~/vintage_pt/runs/pt_ladder/`의 체크포인트(실행마다 2개, 합계 약 21GB)를 사용자가 지움. B200 공유 저장소 사용률이 90%(120T 중 108T)였음
+    - 남은 것은 실행마다 `log.jsonl` · `result.json`뿐 (폴더 전체 5.7MB)
   - 노트북으로 받는 속도가 느림: scp로 1.38GB에 10분 30초 (약 2.2MB/s)
 
 ## 2026-12-14
