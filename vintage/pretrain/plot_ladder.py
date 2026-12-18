@@ -33,7 +33,8 @@ def load_run(run_dir: Path) -> dict | None:
         info = None
     else:
         return None
-    return {"val": [(h["step"], h["eval_loss"]) for h in history if "eval_loss" in h], "result": info}
+    return {"val": [(h["step"], h["eval_loss"]) for h in history if "eval_loss" in h],
+            "train": [(h["step"], h["loss"]) for h in history if "loss" in h], "result": info}
 
 
 def main() -> int:
@@ -45,7 +46,7 @@ def main() -> int:
     args = parser.parse_args()
     out = args.out or args.runs / "pt_ladder_loss.png"
 
-    curves, points = [], []
+    curves, points, repeats = [], [], []
     for run_dir in sorted(args.runs.iterdir()):
         size, _, epochs = run_dir.name.partition("_e")
         run = load_run(run_dir) if size in SIZES else None
@@ -57,16 +58,21 @@ def main() -> int:
         if run["result"]:
             points.append({"파라미터": run["result"]["params"] / 1e6, "검증 손실": run["result"]["val_loss"],
                            "반복": f"{epochs}회"})
-    curve_df, point_df = pd.DataFrame(curves), pd.DataFrame(points)
+        if epochs != "1":
+            for kind in ("train", "val"):
+                repeats += [{"크기": SIZES[size], "종류": "학습" if kind == "train" else "검증",
+                             "토큰": step * args.step_tokens / 1e6, "손실": loss} for step, loss in run[kind]]
+    curve_df, point_df, repeat_df = pd.DataFrame(curves), pd.DataFrame(points), pd.DataFrame(repeats)
 
     sns.set_theme(style="whitegrid", context="talk", font="Malgun Gothic")
     plt.rcParams["axes.unicode_minus"] = False
     palette = dict(zip(SIZES.values(), sns.color_palette("viridis_r", len(SIZES))))
-    fig, (left, right) = plt.subplots(1, 2, figsize=(18, 7.5))
+    fig, (left, right, third) = plt.subplots(1, 3, figsize=(27, 7.5))
 
     sns.lineplot(data=curve_df, x="토큰", y="검증 손실", hue="크기", style="반복", palette=palette,
                  hue_order=list(SIZES.values()), linewidth=2.4, ax=left)
-    left.set(ylim=(3.5, 5.2), xlabel="학습한 토큰 (백만)", title="학습 곡선")
+    left.set(ylim=(3.2, 5.2), xlabel="학습한 토큰 (백만)", title="학습 곡선")
+    sns.move_legend(left, "lower left", ncol=2, fontsize=13, title_fontsize=13)
     one_pass = 486_625 * 1024 / 1e6
     for k in (1, 2, 3):
         left.axvline(one_pass * k, color="gray", linestyle=":", linewidth=1.2)
@@ -77,9 +83,28 @@ def main() -> int:
     for _, p in point_df.iterrows():
         right.annotate(f"{p['검증 손실']:.3f}", (p["파라미터"], p["검증 손실"]), textcoords="offset points",
                        xytext=(10, 8), fontsize=13)
-    right.set(xscale="log", xlim=(10, 600), ylim=(3.5, 4.7), xlabel="파라미터 (백만, 로그 눈금)",
+    right.set(xscale="log", xlim=(10, 600), ylim=(3.2, 4.7), xlabel="파라미터 (백만, 로그 눈금)",
               ylabel="최종 검증 손실", title="파라미터–손실 (끝난 실행)")
     right.set_xticks([10, 20, 50, 100, 200, 500], labels=["10", "20", "50", "100", "200", "500"])
+
+    # 반복 실행의 학습 손실 · 검증 손실. 같은 토막을 다시 보는 회차 경계에서 학습 손실만 계단처럼 떨어진다.
+    if not repeat_df.empty:
+        sizes = [s for s in SIZES.values() if s in set(repeat_df["크기"])]
+        sns.lineplot(data=repeat_df, x="토큰", y="손실", hue="크기", style="종류", palette=palette,
+                     hue_order=sizes, style_order=["검증", "학습"], linewidth=2.2, ax=third)
+        third.set(ylim=(2.7, 5.2), xlabel="학습한 토큰 (백만)", ylabel="손실", title="반복 실행의 학습 · 검증 손실")
+        window = 500 * args.step_tokens / 1e6  # 경계 앞뒤 500스텝
+        for k in (1, 2, 3):
+            third.axvline(one_pass * k, color="gray", linestyle=":", linewidth=1.2)
+        for size in sizes:
+            train = repeat_df[(repeat_df["크기"] == size) & (repeat_df["종류"] == "학습")]
+            for k in (1, 2):
+                edge = one_pass * k
+                before = train[(train["토큰"] > edge - window) & (train["토큰"] <= edge)]["손실"].mean()
+                after = train[(train["토큰"] > edge) & (train["토큰"] <= edge + window)]["손실"].mean()
+                third.annotate(f"{after - before:+.2f}", (edge, after), textcoords="offset points",
+                               xytext=(8, -22), fontsize=13, color=palette[size])
+        sns.move_legend(third, "upper right", ncol=2, fontsize=13, title_fontsize=13)
     fig.suptitle("PT 크기 비교 — 임시 코퍼스 4.98억 토큰", fontsize=20)
     fig.tight_layout()
     fig.savefig(out, dpi=110, bbox_inches="tight", pad_inches=0.3)
