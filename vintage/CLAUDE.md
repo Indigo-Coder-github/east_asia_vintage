@@ -11,12 +11,12 @@
 
 ## 무엇을 만드는가
 
-서양 접촉 이전 한자문화권 텍스트만으로 소형(~100–350M) 모델을 from-scratch로 학습해, 지식 컷오프가 17–18세기(후보 ~1650–1720)에 묶인 모델을 만든다. 공유 漢文 베이스 1개 + 국가별(조선·청·에도) LoRA. 파이프라인은 PT → CPT-LoRA → SFT이고 역관 계층은 v2다. 비출판 개인 프로젝트다.
+서양 접촉 이전 한자문화권 텍스트만으로 소형(~100–350M) 모델을 from-scratch로 학습해, 지식 컷오프가 17–18세기(베이스 1690, 나라별 CPT는 보류)에 묶인 모델을 만든다. 공유 漢文 베이스 1개 + 국가별(조선·청·에도) LoRA. 파이프라인은 PT → CPT-LoRA → SFT이고 역관 계층은 v2다. 비출판 개인 프로젝트다.
 
 ## 불변 규칙 — 어기면 프로젝트의 의미가 사라진다
 
 1. **현대 가중치·현대 토크나이저 금지.** 베이스는 `AutoModelForCausalLM.from_config()` random init. 기존 고전 LM(Xunzi, SikuGPT 등)은 외부 유창성 심판으로만 쓴다.
-2. **모든 학습 데이터(PT·CPT·SFT)는 컷오프 상한과 西學/蘭学 기술 숙달 텍스트 제거를 통과한다.** C4(변혁을 모름)는 학습 신호가 아니라 데이터 컷이다. 컷오프는 **작품이 완성된 해**로 따진다. 저자의 왕조나 총서(사고전서 등)를 만든 해가 아니다(2026-12-11 사용자, DESIGN §8.1).
+2. **모든 학습 데이터(PT·CPT·SFT)는 컷오프 상한과 西學/蘭学 기술 숙달 텍스트 제거를 통과한다.** C4(변혁을 모름)는 학습 신호가 아니라 데이터 컷이다. 컷오프는 **작품이 완성된 해**로 따진다. 저자의 왕조나 총서(사고전서 등)를 만든 해가 아니다(2026-12-11 사용자, DESIGN §8.1). 베이스(PT) 컷오프는 1690년이고 그해 완성된 글까지 넣는다. 나라별 CPT의 컷오프는 따로 두며 아직 정하지 않았다(2026-12-21 사용자, DESIGN §8.1 · §8.2).
 3. **SFT 데이터도 period-locked.** 語錄·問答·筆談을 chat template로 재구성한다. Alpaca류 현대 instruction 데이터는 쓰지 않는다.
 4. **토크나이저는 모델과 같은, 스크럽이 끝난 코퍼스로 학습한다.** 실험은 임시 코퍼스로 해도 되지만 최종본은 스크럽 완료 코퍼스로 다시 학습한다.
 5. **번역기와 독립.** 번역기는 2026-12-10에 아카이브되어 `archive/translator/`에 있다. vintage는 그 코드(`archive/translator/scripts/`, `training/`, `inference/`)와 번역 모델을 import하거나 호출하지 않는다. 공유하는 것은 실록 원문 데이터(`data/parsed/sillok/articles.jsonl`)뿐이고 읽기만 한다. 번역기 쪽 파일 수정이 필요해 보이면 먼저 사용자에게 묻는다.
@@ -49,7 +49,14 @@
     - `openguji_candidates.csv`: 그중 셋 모두와 20% 미만 겹치는 3만 자 이상 254권의 나라 · 시대 분류 (미확인)
     - `interim/openguji_hanja.jsonl`: 위키문헌(OpenGuji)에서 고른 134권의 한자와 작은 주 괄호. 쪽 하나가 한 줄, 묶음 1–5 (`extract_openguji.py`). 책 목록과 간체 비율은 `openguji_selection.csv`
     - `interim/daizhige_13gram_sample.npy`, `interim/okhc_13gram_sample.npy`: 殆知阁 · OKHC 13글자 조각 해시 표본 (`survey_openguji.py`)
-    - `raw/okhc/`: 허깅페이스 `seyoungsong/Open-Korean-Historical-Corpus` 중 1880년대 이전 자료 파일(jsonl). CC BY-NC. `klc`(한국문집총간)는 ITKC를 크롤링한 것이라 학습에 쓸지 미정 (`download_hf_datasets.py`)
+    - `raw/okhc/`: 허깅페이스 `seyoungsong/Open-Korean-Historical-Corpus` 중 1880년대 이전 자료 파일(jsonl). CC BY-NC. `klc`(한국문집총간)는 ITKC를 크롤링한 것이라 학습에 쓸지 PT 뒤에 정한다 (2026-12-21 사용자, DESIGN §8.1) (`download_hf_datasets.py`)
+    - `interim/okhc_hanja.jsonl`: OKHC 중 data.go.kr로 받지 않은 조선 자료(일성록 · 각사등록 · 규장각 고문서 · 한국학중앙연구원 고문서와 옛 책)의 본문 한자와 작은 주 괄호. OKHC 레코드 하나가 한 줄. 연도는 걸러 두지 않고 `year`에 OKHC가 적은 해(기사 · 문서 날짜, 고문서는 목록의 작성 연도)를 둔다 (`extract_okhc.py`)
+      - OKHC의 실록 · 승정원일기 · 비변사등록 · 고려사 · 삼국사기는 data.go.kr본과 겹쳐 뽑지 않았다. 겹치는 사료는 data.go.kr본만 쓴다 (2026-12-21 사용자, DESIGN §8.1). `klc`와 `gongu`(공유마당)도 뽑지 않았다
+      - 편집자 표시(고친 글자 · 채운 글자 · 수결 · 인장 설명 · 서기 연도 머리줄)는 뺐고, 한글이 5% 이상인 레코드(국한문 · 언간)는 통째로 뺐다
+    - `okhc_sources.csv`: 위 추출본의 자료마다 남긴 · 뺀 레코드와 한자, 연도 범위, 컷오프 후보별 한자, 뺀 것의 종류별 수
+    - `klc_books.csv`: OKHC `klc`(한국문집총간) 1,259종의 분량 · 저자 생몰년(위키데이터, 없으면 책번호 순서로 추정) · 부록 권 분량 · 13글자 겹침 비율. 쓸지 정하기 전이라 한자는 뽑지 않았다 (`survey_klc.py`)
+      - `klc_authors_wikidata.csv`: 저자 한자 이름으로 위키데이터에서 받은 사람과 생몰년
+      - `interim/joseon_13gram_sample.npy`: 조선 추출본(실록 · 조선 사료 · OKHC · 위키문헌 조선 책)의 13글자 조각 표본
 - 모든 코퍼스 레코드에 provenance 필드를 둔다: `source`, `country`(joseon/qing/edo/shared), 연대 정보(작품이 완성된 해), 원 ID. LoRA 데이터 분리와 컷오프 검사에 필요하다.
 - **실록 재활용:** `data/parsed/sillok/articles.jsonl` (번역기 파이프라인 Stage 0 산출물, 414,024건). 쓸 필드는 `original`, `king_code`, `date_western`, `article_id`.
   - `date_western`은 `1392-07-17L0`처럼 접미사가 붙는다. 파싱할 때 처리한다.
@@ -58,6 +65,7 @@
   - 스키마 상세는 `data/README.md`.
 - **v0 최소 셋:** 베이스는 Kanripo KR1–KR5(불교 KR6 제외) + 위키문헌의 명말 역사서(명실록 10대는 殆知阁 변환본), 조선 CPT는 실록. 모두 컷오프 이전분.
 - **각국 사료는 베이스에 넣지 않는다** (2026-12-21 사용자, DESIGN §8.1). 실록 · 조선 사료는 조선 학습에만 쓴다.
+- 문집총간(OKHC `klc`)을 쓸지와 조선 자료를 더 모을지는 PT 뒤 조선 CPT 전에 정한다 (2026-12-21 사용자, DESIGN §8.1).
 - **라이선스:** Kanripo·ect-krp와 위키문헌은 CC-BY-SA 4.0. ITKC(한국고전종합DB)는 크롤링 금지 — data.go.kr 공개분만 쓴다. 산출물 공개는 라이선스 재검토 후에만.
 
 ## 작업 순서 (v0-a)
